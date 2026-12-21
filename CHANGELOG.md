@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 - 2026-12-20
+
+- Draws OGM's mirror canyon tags, which rendered as holes: the drop (`_`) as a dark void with cliff faces in the skin's rock colour, a found unseen platform (`=`) as the drop under a faint cyan see-through floor, a found unseen wall (`*`) as a faint wall over its ground, a mirror wall (`%`) as the skin's wall silvered with glints, and a mirror pool (`:`) as the skin's water turned dark glassy water with a sky sheen and a silver shore. OGM sends `=` and `*` to players only once their party has found them, so nothing new is revealed.
+- Tokens on or beside a mirror pool, or in front of a mirror wall's visible face, are reflected into it: a flipped, faded copy clipped to the mirror.
+- Every look is built from each skin's existing floor, wall and water with shaders and procedural drawing. No artwork or approved source hash changed. Works in all four rotations, under fog and the dim tint.
+- The renderer is rebuilt with Godot 4.7.2. `release:audit` checks the rebuilt `index.pck`, `index.html` and `runtime.json` against the recorded checksums and keeps every other runtime file pinned to the approved bytes.
+
 ## 0.1.1 - 2026-12-16
 
 - Removed the Windows-only manifest restriction. Tested on Windows with ODM 0.28.1 and Linux with OGM 0.47.0. macOS compatibility is expected but untested.

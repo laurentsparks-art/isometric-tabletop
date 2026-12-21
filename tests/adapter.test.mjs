@@ -15,3 +15,5 @@ test('ordinary maps resolve setting defaults without an explicit skin',()=>{asse
 
 test('reachability cannot paint unexplored terrain or intentional voids',()=>{const v=adaptSnapshot({...fixture,reachable:[0,7,999,-1]},skins);assert.deepEqual(v.reachable,[0]);});
 
+
+test('mirror canyon tags reach the renderer as the host projected them, and stay fogged',()=>{const canyon={...fixture,width:5,height:2,terrain:'_=*%:._.:.',explored:[0,1,2,3,4,5,6],visible:[0,1,2,3,4],tokens:[],reachable:[],zones:[]};const v=adaptSnapshot(canyon,skins);assert.equal(v.terrain,'_=*%:._   ');assert.equal(adaptSnapshot({...canyon,fullVision:true},skins).terrain,canyon.terrain);assert.deepEqual(Object.keys(v.skin.bind).filter(t=>'_=*%:'.includes(t)),[]);});

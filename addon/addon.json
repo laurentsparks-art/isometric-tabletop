@@ -1,7 +1,7 @@
 {
   "id": "isometric-tabletop",
   "name": "Isometric Tabletop",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 1,
   "description": "Godot isometric board view with original pixel art, rotation and player-safe tactical interaction.",
   "author": "Laurent Sparks",

@@ -5,7 +5,7 @@ const read = file => JSON.parse(fs.readFileSync(new URL('../' + file, import.met
 test('first public candidate targets the released framework without install-time tooling', () => {
   const m = read('addon/addon.json'), p = read('package.json');
   assert.equal(m.id, 'isometric-tabletop');
-  assert.equal(m.version, '0.1.1');
+  assert.equal(m.version, '0.1.2');
   assert.equal(m.version, p.version);
   assert.equal(m.minServerVersion, '0.28.1');
   assert.equal(m.apiVersion, 1);

@@ -4,6 +4,7 @@ const Tiles = preload("res://odm_tiles.gd")
 const Art = preload("res://odm_art.gd")
 const GridProjection = preload("res://odm_projection.gd")
 const Token = preload("res://odm_token.gd")
+const Canyon = preload("res://odm_canyon.gd")
 @onready var layer: TileMapLayer = $TileMapLayer
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var camera: Camera2D = $Camera2D
@@ -42,6 +43,9 @@ var events_layer
 var camera_locked := false
 var camera_focus := Vector2.ZERO
 var web_bridge
+# Explored chasm squares: GroundSupport draws them, no tile does.
+var void_cells := 0
+var mirrors: Node2D
 
 func _ready() -> void:
 	events_layer = preload("res://odm_events.gd").new()
@@ -55,6 +59,7 @@ func _ready() -> void:
 	$Stage/Background.camera = camera
 	$Reachable.board = self
 	$GroundSupport.board = self
+	mirrors = preload("res://odm_mirror.gd").attach(self)
 	get_viewport().size_changed.connect(func():
 		if auto_fit:
 			fit_camera())
@@ -124,10 +129,15 @@ func local_to_logical(at: Vector2) -> Vector2i:
 	return Vector2i(GridProjection.to_logical(p, Vector2i(width, height), orientation))
 
 func surface_layer(tag: String) -> TileMapLayer:
-	return ground_layer if tag in [".", "~", ","] else layer
+	return ground_layer if tag in [".", "~", ",", "=", ":"] else layer
+
+# Places a cell's tile; the chasm has none (GroundSupport draws the drop).
+func place_cell(tag: String, at: Vector2i, tile: Dictionary) -> void:
+	if not tile.is_empty():
+		surface_layer(tag).set_cell(logical_to_cell(at), tile.source, tile.atlas, tile.alternative)
 
 func terrain_cell_count() -> int:
-	return layer.get_used_cells().size() + ground_layer.get_used_cells().size()
+	return layer.get_used_cells().size() + ground_layer.get_used_cells().size() + void_cells
 
 func clear_board() -> void:
 	layer.clear()
@@ -135,6 +145,8 @@ func clear_board() -> void:
 	orientation_notes.clear()
 	terrain_variants.clear()
 	render_cells.clear()
+	void_cells = 0
+	mirrors.clear()
 	$Stage/Background.texture = null
 	events_layer.pulses.clear()
 	events_layer.set_process(false)
@@ -203,9 +215,13 @@ func apply_snapshot(packet: Dictionary, reproject := false) -> void:
 	phase_start = Time.get_ticks_usec()
 	for index in terrain.length():
 		var tag := terrain[index]
-		if tag == " " or not explored.has(index) or not lookup.tiles.has(tag):
+		if tag == " " or not explored.has(index) or not (lookup.tiles.has(tag) or Canyon.is_canyon(tag)):
 			continue
-		var tile: Dictionary = lookup.tiles[tag]
+		# Without a skin a canyon tag falls back to the author tile it borrows.
+		var fallback: Dictionary = lookup.tiles.get(tag, lookup.tiles.get(Canyon.BORROWS.get(tag, ""), {}))
+		if fallback.is_empty() and tag != Canyon.CHASM:
+			continue
+		var tile: Dictionary = fallback
 		var logical_axis := "default"
 		var ambiguous := false
 		if not art_tiles.is_empty():
@@ -221,8 +237,10 @@ func apply_snapshot(packet: Dictionary, reproject := false) -> void:
 			var tile_key := tag + ":" + axis
 			if art_tiles.tiles.has(tile_key):
 				tile = art_tiles.tiles[tile_key]
-		render_cells.append({"at": Vector2i(index % width, index / width), "tag": tag, "axis": logical_axis, "ambiguous": ambiguous, "fallback": lookup.tiles[tag]})
-		surface_layer(tag).set_cell(logical_to_cell(Vector2i(index % width, index / width)), tile.source, tile.atlas, tile.alternative)
+		render_cells.append({"at": Vector2i(index % width, index / width), "tag": tag, "axis": logical_axis, "ambiguous": ambiguous, "fallback": fallback})
+		place_cell(tag, Vector2i(index % width, index / width), tile)
+		if tag == Canyon.CHASM:
+			void_cells += 1
 	layer.notify_runtime_tile_data_update()
 	ground_layer.notify_runtime_tile_data_update()
 	profile.tilesMs = (Time.get_ticks_usec() - phase_start) / 1000.0
@@ -254,6 +272,7 @@ func apply_snapshot(packet: Dictionary, reproject := false) -> void:
 	$Reachable.queue_redraw()
 	$GroundSupport.queue_redraw()
 	$GroundSupport.configure()
+	mirrors.rebuild()
 	profile.overlaysMs = (Time.get_ticks_usec() - phase_start) / 1000.0
 	_report()
 
@@ -269,7 +288,7 @@ func fit_camera() -> void:
 	auto_fit = true
 
 func _report() -> void:
-	var state := {"groundSupport": {"cells": $GroundSupport.supported_cells(), "textured": $GroundSupport.floor_texture != null, "source": $GroundSupport.floor_material}, "performance": profile, "width": width, "height": height, "orientation": orientation, "rotating": rotating, "queue": rotation_queue.size(), "north": {"x": GridProjection.north(orientation).x, "y": GridProjection.north(orientation).y}, "skin": skin_id, "placeholderArt": art_tiles.get("placeholder", false), "doorAmbiguities": orientation_notes, "terrainVariants": terrain_variants, "backgroundLoaded": $Stage/Background.texture != null, "revision": revision, "mapId": view.get("mapId", ""), "cells": terrain_cell_count(), "tokens": markers.size(), "camera": {"x": camera.position.x, "y": camera.position.y, "zoom": camera.zoom.x}, "selectedTokenId": selected_token, "lastPick": {"x": last_pick.x, "y": last_pick.y}, "positions": {}, "viewport": {"x": get_viewport_rect().size.x, "y": get_viewport_rect().size.y}, "origin": {"x": layer.map_to_local(Vector2i.ZERO).x, "y": layer.map_to_local(Vector2i.ZERO).y}}
+	var state := {"groundSupport": {"cells": $GroundSupport.supported_cells(), "textured": $GroundSupport.floor_texture != null, "source": $GroundSupport.floor_material}, "performance": profile, "width": width, "height": height, "orientation": orientation, "rotating": rotating, "queue": rotation_queue.size(), "north": {"x": GridProjection.north(orientation).x, "y": GridProjection.north(orientation).y}, "skin": skin_id, "placeholderArt": art_tiles.get("placeholder", false), "doorAmbiguities": orientation_notes, "terrainVariants": terrain_variants, "backgroundLoaded": $Stage/Background.texture != null, "reflections": mirrors.reflections(), "revision": revision, "mapId": view.get("mapId", ""), "cells": terrain_cell_count(), "tokens": markers.size(), "camera": {"x": camera.position.x, "y": camera.position.y, "zoom": camera.zoom.x}, "selectedTokenId": selected_token, "lastPick": {"x": last_pick.x, "y": last_pick.y}, "positions": {}, "viewport": {"x": get_viewport_rect().size.x, "y": get_viewport_rect().size.y}, "origin": {"x": layer.map_to_local(Vector2i.ZERO).x, "y": layer.map_to_local(Vector2i.ZERO).y}}
 	for id in markers:
 		state.positions[id] = {"archetype": markers[id].token.get("archetype", ""), "artLoaded": markers[id].art_texture != null, "x": markers[id].position.x, "y": markers[id].position.y, "logicalX": markers[id].token.x, "logicalY": markers[id].token.y}
 	if web_bridge != null:
@@ -402,6 +421,7 @@ func _change_orientation(next: int) -> void:
 		var f := float(token.get("footprint", 1))
 		marker.position = logical_to_local(Vector2(float(token.x) + (f - 1) / 2, float(token.y) + (f - 1) / 2))
 	profile.tokensMs = (Time.get_ticks_usec() - token_start) / 1000.0
+	mirrors.rebuild()
 	var overlay_start := Time.get_ticks_usec()
 	events_layer.queue_redraw()
 	$Reachable.queue_redraw()
@@ -428,7 +448,7 @@ func _reproject_terrain() -> void:
 	for cell in render_cells:
 		var axis := GridProjection.visual_axis(str(cell.axis), orientation)
 		var tile: Dictionary = art_tiles.get("tiles", {}).get(str(cell.tag) + ":" + axis, cell.fallback)
-		surface_layer(str(cell.tag)).set_cell(logical_to_cell(cell.at), tile.source, tile.atlas, tile.alternative)
+		place_cell(str(cell.tag), cell.at, tile)
 		if cell.tag in ["+", "|"]:
 			terrain_variants["%d,%d" % [cell.at.x, cell.at.y]] = {"tag": cell.tag, "axis": axis, "logicalAxis": cell.axis, "ambiguous": cell.ambiguous}
 	profile.tilesMs = (Time.get_ticks_usec() - started) / 1000.0

@@ -8,7 +8,7 @@ An optional Godot 4 board-view addon: 27 approved pixel-art environments, stande
 
 ## Release status
 
-**0.1.1 release candidate.** Requires [Open Dungeon Master 0.28.1](https://github.com/Lebbitheplow/open-dungeon-master/releases/tag/v0.28.1) or newer, now known as Open Game Master (OGM). No host patches are required.
+**0.1.2 release candidate.** Requires [Open Dungeon Master 0.28.1](https://github.com/Lebbitheplow/open-dungeon-master/releases/tag/v0.28.1) or newer, now known as Open Game Master (OGM). No host patches are required.
 
 See the [0.1.1 release notes](docs/release-notes.md) and the [original 0.1.0 validation record](docs/release-readiness.md) for the approved artwork and gameplay baseline.
 
@@ -16,7 +16,7 @@ See the [0.1.1 release notes](docs/release-notes.md) and the [original 0.1.0 val
 
 [Catalogue PR #405](https://github.com/Lebbitheplow/open-dungeon-master/pull/405) added the [Windows-only 0.1.0 release](https://github.com/laurentsparks-art/isometric-tabletop/releases/tag/v0.1.0). The catalogue needs a separate update for 0.1.1.
 
-To try 0.1.1, build the ZIP below. In **Admin > Addons**, enable file/link installation and upload `isometric-tabletop-0.1.1.zip`.
+To try 0.1.2, build the ZIP below. In **Admin > Addons**, enable file/link installation and upload `isometric-tabletop-0.1.2.zip`.
 
 Enable **Isometric Tabletop**, open an ordinary campaign map, then choose **View > Isometric**. Select **Board** to return to ODM's original view without changing campaign state. No setup step, Godot install, npm install on the server, separate service, runtime download or permission grant is required.
 
@@ -44,7 +44,7 @@ If the view fails, switch to Board, check that ODM is at least 0.28.1 and inspec
 
 Build the ODM distribution in a clean checkout with no QA world under it. Next startup tracing may otherwise include private data. Keep QA data outside the host source tree and audit all production trace files.
 
-## Package 0.1.1
+## Package 0.1.2
 
 Use Node.js 22.18 or newer from the repository root. Package the approved web export directly.
 
@@ -55,7 +55,7 @@ npm run release:audit
 npm run package:addon
 ```
 
-The output is `artifacts/isometric-tabletop-0.1.1.zip`.
+The output is `artifacts/isometric-tabletop-0.1.2.zip`.
 
 ## Optional renderer rebuild in a separate checkout
 
@@ -70,7 +70,7 @@ npm run build:web
 npm run test:godot
 ```
 
-Templates contain `web_nothreads_debug.zip` and `web_nothreads_release.zip`. Export writes `addon/ui/`; its source hashes/runtime checksums are tested. Godot can generate different node/resource IDs and pack ordering on a fresh import, so functional rebuilds are verified without claiming byte-for-byte identical packs. `runtime.json.version` is checksum schema version 1; the addon release version is 0.1.1. Do not rebuild approved art for routine packaging. `build:assets` is the optional deterministic source packer, `build:ui` rebuilds the original arrow/swish. No artwork generation runs during install/export.
+Templates contain `web_nothreads_debug.zip` and `web_nothreads_release.zip`. Export writes `addon/ui/`; its source hashes/runtime checksums are tested. Godot can generate different node/resource IDs and pack ordering on a fresh import, so functional rebuilds are verified without claiming byte-for-byte identical packs. `runtime.json.version` is checksum schema version 1; the addon release version is 0.1.2. Do not rebuild approved art for routine packaging. `build:assets` is the optional deterministic source packer, `build:ui` rebuilds the original arrow/swish. No artwork generation runs during install/export.
 
 Geometry stays 128x64 logical diamonds, 128x384 packed regions, common anchors and guttered nearest-filtered atlases. `config/skins.ts` generates `addon/ui/skins.json`; stable material IDs, ODM-TAG and door-axis metadata are unchanged.
 

@@ -4,8 +4,8 @@
   "threaded": false,
   "files": {
     "index.html": {
-      "bytes": 1787,
-      "sha256": "c1c39e4bcfc5414d343577a01f78ec858e5355b702a0cd879049e7a9c823e322"
+      "bytes": 1786,
+      "sha256": "4f60f340ff3456239573db1c4e49883fb2516497653bbd6ffbdc8b4d99d6915d"
     },
     "index.js": {
       "bytes": 279815,
@@ -16,8 +16,8 @@
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
     },
     "index.pck": {
-      "bytes": 9511872,
-      "sha256": "ab7a355caff2a0f6c9b05aa1768a742c92a34ea2386c3db14040756deb9f54c1"
+      "bytes": 9528200,
+      "sha256": "78ed6133bc5b7c2b8d0a72d49a48224a2eeacedd19e5f190313a90f500aebf70"
     }
   }
 }
