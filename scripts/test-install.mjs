@@ -1,5 +1,5 @@
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {parseArgs} from 'node:util';import {chromium} from 'playwright-core';
-const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3012'},credentials:{type:'string'},world:{type:'string'},zip:{type:'string',default:'artifacts/isometric-tabletop-0.1.1.zip'},cleanup:{type:'boolean',default:false}}});
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3012'},credentials:{type:'string'},world:{type:'string'},zip:{type:'string',default:'artifacts/isometric-tabletop-0.1.3.zip'},cleanup:{type:'boolean',default:false}}});
 if(!o.credentials||!o.world)throw Error('Pass --credentials and --world for an isolated QA world');
 const c=JSON.parse(fs.readFileSync(o.credentials)).dm,w=JSON.parse(fs.readFileSync(o.world)),results=[];
 const b=await chromium.launch({channel:'chrome',headless:false});try{

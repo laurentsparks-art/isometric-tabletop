@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Canyon = preload("res://odm_canyon.gd")
 const MANIFEST = "res://assets/metadata/catalogue.json"
 var manifest: Dictionary = {}
 var textures: Dictionary = {}
@@ -49,11 +50,19 @@ func tileset(original: TileSet, skin: Dictionary) -> Dictionary:
 	var skin_info: Dictionary = manifest.get("skins", {}).get(result.skin, {})
 	result.placeholder = skin_info.get("status", "") == "placeholder"
 	var source_id := 100
-	for tag in [".", "#", "~", ",", "+", "|", "^"]:
+	for tag in [".", "#", "~", ",", "+", "|", "^", "=", "*", "%", ":"]:
 		var entry := material(str(result.skin), tag, str(skin.get("bind", {}).get(tag, "")))
+		var art_tag: String = tag
+		var effect: ShaderMaterial = null
+		# A canyon tag with no material of its own borrows the skin's floor,
+		# wall or water and is re-lit by a shader (odm_canyon.gd).
+		if entry.is_empty() and Canyon.is_canyon(tag):
+			art_tag = Canyon.BORROWS[tag]
+			entry = material(str(result.skin), art_tag, str(skin.get("bind", {}).get(art_tag, "")))
+			effect = Canyon.effect(tag)
 		for axis in entry.get("variants", {}):
 			var variant: Dictionary = entry.variants[axis]
-			var atlas_path: String = str(skin_info.get("atlasOverrides", {}).get(tag, variant.atlas))
+			var atlas_path: String = str(skin_info.get("atlasOverrides", {}).get(art_tag, variant.atlas))
 			var image := texture(atlas_path)
 			if image == null:
 				continue
@@ -73,6 +82,7 @@ func tileset(original: TileSet, skin: Dictionary) -> Dictionary:
 			var origin: Array = manifest.get("origin", [0, 32])
 			data.texture_origin = Vector2i(int(origin[0]), int(origin[1]))
 			data.y_sort_origin = 0
+			data.material = effect
 			# set_custom_data requires this source to belong to a TileSet.
 			set.add_source(source, source_id)
 			data.set_custom_data("ODM-TAG", tag)

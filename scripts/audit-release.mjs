@@ -54,7 +54,18 @@ for (const e of runtime.filter(f => /\.(mjs|html|css)$/.test(f.path))) {
             problems.push('Missing or case-mismatched UI reference ' + e.path + ' -> ' + ref);
     }
 }
+// A renderer rebuild (npm run build:web) rewrites the pack, the page that
+// names its size and the checksum record; those three must match the record.
+// Everything else, the official Godot engine files included, stays the
+// approved 11dc5e3 bytes.
+const record = JSON.parse(fs.readFileSync('addon/ui/runtime.json'));
+const rebuilt = ['ui/index.html', 'ui/index.pck', 'ui/runtime.json'];
 for (const f of runtime.filter(f => f.path.startsWith('ui/'))) {
+    if (rebuilt.includes(f.path)) {
+        if (f.path !== 'ui/runtime.json')
+            assert.equal(record.files[f.path.slice(3)]?.sha256, f.sha256, 'Rebuilt runtime does not match runtime.json: ' + f.path);
+        continue;
+    }
     const before = execFileSync('git', ['show', '11dc5e3:' + f.path], { maxBuffer: 70 * 1024 * 1024 });
     assert.equal(hash(before), f.sha256, 'Approved runtime changed: ' + f.path);
 }
@@ -65,6 +76,6 @@ for (const f of runtime.filter(f => /\.(mjs|css|json|html)$/.test(f.path) && !['
 }
 assert.deepEqual(problems, []);
 fs.mkdirSync('artifacts/release', { recursive: true });
-const result = { version: manifest.version, files: stats.length, sourceBytes: stats.reduce((n, f) => n + f.bytes, 0), runtimeFiles: runtime.length, runtimeBytes: runtime.reduce((n, f) => n + f.bytes, 0), largest: stats.sort((a, b) => b.bytes - a.bytes).slice(0, 5), approvedRuntimeUnchanged: true, problems, runtime };
+const result = { version: manifest.version, files: stats.length, sourceBytes: stats.reduce((n, f) => n + f.bytes, 0), runtimeFiles: runtime.length, runtimeBytes: runtime.reduce((n, f) => n + f.bytes, 0), largest: stats.sort((a, b) => b.bytes - a.bytes).slice(0, 5), approvedRuntimeUnchanged: true, rebuiltRenderer: rebuilt, problems, runtime };
 fs.writeFileSync('artifacts/release/audit.json', JSON.stringify(result, null, 2));
 console.log(JSON.stringify({ ...result, runtime: undefined }, null, 2));

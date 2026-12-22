@@ -4,10 +4,10 @@ var token: Dictionary = {}
 var art_texture: Texture2D
 var selected := false
 var unit := Vector2(64, 32)
+const COLOURS = {"pc": Color("56c9df"), "enemy": Color("e96963"), "npc": Color("c9a5eb"), "prop": Color("b7a68a")}
 
 func _draw() -> void:
-	var colours := {"pc": Color("56c9df"), "enemy": Color("e96963"), "npc": Color("c9a5eb"), "prop": Color("b7a68a")}
-	var colour: Color = colours.get(token.get("kind", "prop"), Color.WHITE)
+	var colour: Color = COLOURS.get(token.get("kind", "prop"), Color.WHITE)
 	var f := float(token.get("footprint", 1))
 	var diamond := PackedVector2Array([Vector2(0, -unit.y * f), Vector2(unit.x * f, 0), Vector2(0, unit.y * f), Vector2(-unit.x * f, 0), Vector2(0, -unit.y * f)])
 	draw_colored_polygon(diamond, Color(colour, 0.15))
